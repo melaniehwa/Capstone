@@ -10,7 +10,7 @@ Files that belong together
 
 What this server does (two apps in this file)
   app       (port 8000)   the API + the page:
-    GET  /                  serves the page with the Supabase URL / anon key from .env written into it
+    GET  /                  redirects to /docs (the page is on port 5173; API_SERVES_PAGE=true serves it here too)
     GET  /health            liveness check for hosting platforms and uptime monitors
     POST /api/ai-vet    AI vet (any pet, optional photo): checks the Supabase login, enforces the hourly limit, asks Gemini
     POST /api/dev/login     local testing only (ENABLE_DEV_LOGIN=true): returns a token to paste into Swagger
@@ -41,7 +41,7 @@ import httpx
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
@@ -237,8 +237,15 @@ def render_page(ai_url: str = "/api/ai-vet") -> str:
 render_page()  # startup check only
 
 
+# Port 8000 is the API + Swagger. The page lives on port 5173 (the `frontend` app below).
+# Set API_SERVES_PAGE=true only if you want the page on 8000 as well (run.py --no-5173 does this).
+API_SERVES_PAGE = setting("API_SERVES_PAGE").lower() == "true"
+
+
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 async def index():
+    if not API_SERVES_PAGE:
+        return RedirectResponse("/docs")
     return HTMLResponse(render_page(), headers={"Cache-Control": "no-store"})  # never show a cached old copy
 
 
