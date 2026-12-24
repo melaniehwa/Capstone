@@ -1,3 +1,4 @@
+
 # Pawprints: how the files fit together
 
 | File                                   | Role                                                                                                                                                                                      |
@@ -23,16 +24,17 @@
 
 ## Settings
 
-| Name                                       | Used by                                                          | Where to set                        | Default                                                       |
-| ------------------------------------------ | ---------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------- |
-| `SUPABASE_URL`, `SUPABASE_ANON_KEY`    | `main.py` (also injected into the page)                        | `.env`                            | required                                                      |
-| `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | `main.py`, edge function                                       | `.env` / `supabase secrets set` | needed for the AI Vet Helper (without it the app still opens) |
-| `GEMINI_MODEL`                           | both                                                             | same                                | `gemini-3.8-flash`                                          |
-| `GEMINI_FALLBACK_MODEL`                  | both                                                             | same                                | `gemini-3.7-flash` (used when the main model is overloaded) |
-| `AI_REQUESTS_PER_HOUR`                   | both (counted in the `ai_usage` table)                         | same                                | `10`                                                        |
-| `ENABLE_DEV_LOGIN`                       | `main.py` only                                                 | `.env`                            | off                                                           |
-| `FRONTEND_ORIGIN`                        | `main.py` (CORS: who may call the API)                         | `.env`                            | `http://localhost:5173`                                     |
-| `API_ORIGIN`                             | `main.py` `frontend` app (where the 5173 page finds the API) | `.env`                            | `http://localhost:8000`                                     |
+| Name                                       | Used by                                                                                    | Where to set                        | Default                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------ | ----------------------------------- | ------------------------------------------------------------- |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`    | `main.py` (also injected into the page)                                                  | `.env`                            | required                                                      |
+| `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | `main.py`, edge function                                                                 | `.env` / `supabase secrets set` | needed for the AI Vet Helper (without it the app still opens) |
+| `GEMINI_MODEL`                           | both                                                                                       | same                                | `gemini-3.8-flash`                                          |
+| `GEMINI_FALLBACK_MODEL`                  | both                                                                                       | same                                | `gemini-3.7-flash` (used when the main model is overloaded) |
+| `AI_REQUESTS_PER_HOUR`                   | both (counted in the `ai_usage` table)                                                   | same                                | `10`                                                        |
+| `ENABLE_DEV_LOGIN`                       | `main.py` only                                                                           | `.env`                            | off                                                           |
+| `FRONTEND_ORIGIN`                        | `main.py` (CORS: who may call the API)                                                   | `.env`                            | `http://localhost:5173`                                     |
+| `API_SERVES_PAGE`                        | `main.py` (`true` = also serve the page on the API port; `run.py --no-5173` sets it) | `.env`                            | off                                                           |
+| `API_ORIGIN`                             | `main.py` `frontend` app (where the 5173 page finds the API)                           | `.env`                            | `http://localhost:8000`                                     |
 
 ## Keys: which is which
 
