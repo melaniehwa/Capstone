@@ -10,11 +10,13 @@
 // SUPABASE_URL and SUPABASE_ANON_KEY are provided to edge functions automatically.
 // JWT verification is on by default, so only signed-in users reach this code.
 
-const SUPABASE_URL = ("SUPABASE_URL")!;
-const SUPABASE_ANON_KEY = ("SUPABASE_ANON_KEY")!;
-const GEMINI_API_KEY = ("GEMINI_API_KEY")!;
-const GEMINI_MODEL ="gemini-3.8-flash";
-
+const SUPABASE_URL = "SUPABASE_URL";
+const SUPABASE_ANON_KEY ="SUPABASE_ANON_KEY";
+const GEMINI_API_KEY = "GEMINI_API_KEY";
+const GEMINI_MODEL = "gemini-3.8-flash";
+const GEMINI_FALLBACK_MODEL = "gemini-3.7-flash"; // tried if the main model is overloaded
+const BUSY_CODES = [429, 500, 503, 504];
+const RATE_LIMIT = "AI_REQUESTS_PER_HOUR";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -46,6 +48,7 @@ const MSG_BAD_TYPE = "Please choose your pet’s type.";
 const MSG_BAD_IMAGE = "That photo couldn’t be used. Please upload a JPG, PNG or WebP image under 4 MB.";
 const MSG_LIMIT = "You’ve reached the hourly limit. Please try again later.";
 const MSG_UNAVAILABLE = "The helper is unavailable right now.";
+const MSG_BUSY = "Google’s AI is very busy right now. Please try again in a minute.";
 const MSG_EMPTY = "I couldn’t produce an answer for that. Please rephrase, or call your vet if it’s urgent.";
 
 type Image = { mime_type: string; data: string };
@@ -97,7 +100,7 @@ async function useQuota(authorization: string): Promise<boolean | null> {
   return true;
 }
 
-// // .serve(async (req) => {
+// Deno.serve(async (req) => {
 //   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 //   try {
 //     let body: Record<string, unknown>;
@@ -126,19 +129,28 @@ async function useQuota(authorization: string): Promise<boolean | null> {
 //     const parts: Record<string, unknown>[] = [{ text: prompt }];
 //     if (image) parts.push({ inline_data: { mime_type: (image as Image).mime_type, data: (image as Image).data } });
 
-//     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
-//       method: "POST",
-//       headers: { "content-type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
-//       body: JSON.stringify({
-//         systemInstruction: { parts: [{ text: SYSTEM }] },
-//         contents: [{ role: "user", parts }],
-//         generationConfig: { maxOutputTokens: 2000, temperature: 0.4 },
-//       }),
+//     const body = JSON.stringify({
+//       systemInstruction: { parts: [{ text: SYSTEM }] },
+//       contents: [{ role: "user", parts }],
+//       generationConfig: { maxOutputTokens: 8192 },
 //     });
-//     if (!r.ok) {
-//       console.error("Gemini", r.status, (await r.text()).slice(0, 300)); // the real reason (wrong model, bad key, quota...)
-//       return json({ error: MSG_UNAVAILABLE }, 502);
+//     const models = GEMINI_FALLBACK_MODEL && GEMINI_FALLBACK_MODEL !== GEMINI_MODEL ? [GEMINI_MODEL, GEMINI_FALLBACK_MODEL] : [GEMINI_MODEL];
+//     let r: Response | null = null;
+//     for (const model of models) {
+//       for (let attempt = 0; attempt < 2; attempt++) {
+//         r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+//           method: "POST",
+//           headers: { "content-type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+//           body,
+//         });
+//         if (r.ok) break;
+//         console.error("Gemini", model, r.status, (await r.text()).slice(0, 300)); // the real reason (wrong model, bad key, quota...)
+//         if (!BUSY_CODES.includes(r.status)) return json({ error: MSG_UNAVAILABLE }, 502);
+//         if (attempt === 0) await new Promise((res) => setTimeout(res, 1500));
+//       }
+//       if (r?.ok) break;
 //     }
+//     if (!r || !r.ok) return json({ error: MSG_BUSY }, 502);
 //     const d = await r.json();
 //     const out: { text?: string }[] = d.candidates?.[0]?.content?.parts ?? [];
 //     const answer = out.map((p) => p.text ?? "").join("\n").trim();
